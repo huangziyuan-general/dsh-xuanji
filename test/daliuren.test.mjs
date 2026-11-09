@@ -79,3 +79,30 @@ test('集成：直给 dayGanZhi + hourZhi 也能排', () => {
     assert.equal(r.meta.dayGanZhi, '甲午');
     assert.equal(r.meta.yuejiang, '申');
 });
+
+test('回归（issue#1）：公历 + hourZhi（无 hour）不再误判缺输入，与 hour 版输出逐字段一致', () => {
+    const viaHour = computeDaliuren({ year: 2001, month: 4, day: 7, hour: 15 });
+    const viaZhi = computeDaliuren({ year: 2001, month: 4, day: 7, hourZhi: '申' });
+    assert.deepEqual(viaZhi, viaHour, '同一占时两种给法（hour / hourZhi）结果必须一致');
+    // 锚点独立复述（issue #1 报告实测）：2001-04-07 15时 → 庚子日、申时占、三传 丑→寅→卯
+    assert.equal(viaHour.meta.dayGanZhi, '庚子');
+    assert.equal(viaHour.meta.zhan, '申');
+    assert.deepEqual(viaHour.sanChuan, ['丑', '寅', '卯']);
+});
+
+test('回归（issue#1）：公历缺 hour 且缺 hourZhi → 仍 fail-fast；hour 越界且无 hourZhi → fail-fast（不再静默错位）', () => {
+    assert.throws(() => computeDaliuren({ year: 2001, month: 4, day: 7 }), /缺输入不猜/);
+    assert.throws(
+        () => computeDaliuren({ year: 2001, month: 4, day: 7, hour: 30 }),
+        /缺输入不猜/,
+        '旧版 hour=30 会静默换算成辰——越界必须报错',
+    );
+});
+
+test('回归（issue#1）：工具层公历 + hour 端到端可用（此前 resolveHour 归一后引擎收不到 hour）', async () => {
+    const { defineDaliurenTool } = await import('../lib/tools/daliuren-tool.js');
+    const tool = defineDaliurenTool();
+    const r = await tool.execute({ year: '2001', month: '4', day: '7', hour: '15' });
+    assert.equal(r.meta.dayGanZhi, '庚子');
+    assert.deepEqual(r.sanChuan, ['丑', '寅', '卯']);
+});
