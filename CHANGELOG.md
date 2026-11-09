@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2（2026-11-09）
+
+修正：
+
+- `xuanji_daliuren`：公历路径 hour / hourZhi 皆可入参（issue #1）。此前工具层 `resolveHour` 把 hour 归一成 `{hourZhi}` 后，引擎公历分支仍要求整数 hour → 公历+hour 100% 失败，schema 允许的「公历+hourZhi」组合同样失败。引擎 `resolveInput` 改为公历分支 hour（0–23 整数）或 hourZhi 皆可，工具层零改动；hour 越界且无 hourZhi 改为 fail-fast（旧版 hour=30 会静默换算成辰）。新增 3 条回归用例（两制等价 / fail-fast 不回归 / 工具层端到端），全量 408 → 411 绿。
+
 ## 0.4.1（2026-11-02）
 
 修正：
